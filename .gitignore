@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+model/artifacts/baseline_pipeline.joblib
+model/artifacts/mlp_pipeline.joblib
+model/artifacts/mlp_best_pipeline.joblib
+
+.venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/

@@ -1,0 +1,135 @@
+{
+  "model_name": "Medical Triage MLP",
+  "model_version": "mlp-v1.0.0",
+  "framework": "scikit-learn",
+  "model_type": "MLPClassifier",
+  "created_at_utc": "2026-07-20T15:36:24.197571+00:00",
+  "artifact": "triage_model.joblib",
+  "artifact_sha256": "652e354a9cef73d64c8672559b7dc04b132515ebbad3825832026b0e2b0651fd",
+  "dataset": {
+    "name": "synthetic_medical_triage.csv",
+    "sha256": "c7ce62a058576c886ad52ba4d44d8b9d47cacb57a4006c20882ec40d7bcfa3c1",
+    "synthetic": true,
+    "total_records": 18000,
+    "split": {
+      "train": "80%",
+      "validation": "10%",
+      "test": "10%"
+    },
+    "random_state": 42
+  },
+  "input_features": [
+    {
+      "name": "age",
+      "type": "float",
+      "unit": "years"
+    },
+    {
+      "name": "heart_rate",
+      "type": "float",
+      "unit": "bpm"
+    },
+    {
+      "name": "systolic_blood_pressure",
+      "type": "float",
+      "unit": "mmHg"
+    },
+    {
+      "name": "oxygen_saturation",
+      "type": "float",
+      "unit": "percent"
+    },
+    {
+      "name": "body_temperature",
+      "type": "float",
+      "unit": "celsius"
+    },
+    {
+      "name": "pain_level",
+      "type": "integer",
+      "range": [
+        0,
+        10
+      ]
+    },
+    {
+      "name": "chronic_disease_count",
+      "type": "integer",
+      "minimum": 0
+    },
+    {
+      "name": "previous_er_visits",
+      "type": "integer",
+      "minimum": 0
+    },
+    {
+      "name": "arrival_mode",
+      "type": "category",
+      "values": [
+        "walk_in",
+        "wheelchair",
+        "ambulance"
+      ]
+    }
+  ],
+  "classes": {
+    "0": "low",
+    "1": "medium",
+    "2": "high",
+    "3": "critical"
+  },
+  "architecture": {
+    "input_processing": "StandardScaler + OneHotEncoder",
+    "hidden_layers": [
+      64,
+      32
+    ],
+    "activation": "relu",
+    "solver": "adam",
+    "alpha": 0.001,
+    "class_balancing": "balanced sample weights"
+  },
+  "selection": {
+    "validation_metrics": {
+      "configuration": "MLP-05",
+      "layers": "(64, 32)",
+      "alpha": 0.001,
+      "learning_rate": 0.001,
+      "balanced": true,
+      "iterations": 33,
+      "accuracy": 0.9405555555555556,
+      "balanced_accuracy": 0.9306013380391382,
+      "macro_f1": 0.9286907934862196,
+      "critical_precision": 0.9239130434782609,
+      "critical_recall": 0.9550561797752809,
+      "critical_undertriage": 4,
+      "selection_score": 0.9373646271941054
+    },
+    "selection_rule": "40% balanced accuracy + 30% macro F1 + 30% critical recall"
+  },
+  "final_test_metrics": {
+    "model": "mlp",
+    "test_records": 1800,
+    "accuracy": 0.9488888888888889,
+    "balanced_accuracy": 0.9445817316839863,
+    "macro_f1": 0.9386171752172312,
+    "weighted_f1": 0.9489282308356861,
+    "critical_precision": 0.9247311827956989,
+    "critical_recall": 0.9662921348314607,
+    "undertriage_count": 37,
+    "critical_undertriage_count": 3,
+    "severe_undertriage_count": 0,
+    "low_confidence_count": 51,
+    "batch_inference_time_ms": 8.07409999833908,
+    "average_inference_time_ms": 0.004485611110188377
+  },
+  "confidence_review_threshold": 0.6,
+  "limitations": [
+    "Entrenado únicamente con datos sintéticos.",
+    "No posee validación clínica.",
+    "No realiza diagnósticos.",
+    "pain_level presenta una relación fuerte con la etiqueta.",
+    "Las entradas fuera de distribución requieren revisión.",
+    "La decisión final corresponde al personal de salud."
+  ]
+}

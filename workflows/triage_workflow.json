@@ -1,0 +1,329 @@
+{
+  "name": "Medical Triage Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "medical-triage",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -528,
+        -448
+      ],
+      "id": "b80c0e98-3750-49f3-b321-6e4758fb2c6f",
+      "name": "Receive Triage Request",
+      "webhookId": "5cd0ee11-c3d8-41bc-90e3-5271efaa5425"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n{\n  \"case_id\": $json.response_payload.case_id,\n  \"predicted_triage_level\": $json.response_payload.predicted_triage_level,\n  \"predicted_label\": $json.response_payload.predicted_label,\n  \"confidence\": $json.response_payload.confidence,\n  \"probabilities\": {\n    \"low\": $json.response_payload.probabilities.low,\n    \"medium\": $json.response_payload.probabilities.medium,\n    \"high\": $json.response_payload.probabilities.high,\n    \"critical\": $json.response_payload.probabilities.critical\n  },\n  \"inference_time_ms\": $json.response_payload.inference_time_ms,\n  \"model_version\": $json.response_payload.model_version,\n  \"requires_review\": $json.requires_review,\n  \"comparison_result\": $json.comparison_result,\n  \"undertriage\": $json.undertriage,\n  \"processing_status\": $json.processing_status,\n\"alert\": {\n  \"active\": $json.alert_active ?? false,\n  \"type\": $json.alert_type ?? null,\n  \"message\": $json.alert_message ?? null,\n  \"created_at\": $json.alert_created_at ?? null\n},\n  \"is_stub\": false\n}\n}}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        400,
+        -192
+      ],
+      "id": "06a6a764-33c9-48db-9a99-19da5fff0f55",
+      "name": "Return Response"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/predict",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -336,
+        -240
+      ],
+      "id": "21708e35-8610-48be-a295-5b626e2275c0",
+      "name": "Predict with MLP",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO triage_audits (\n    case_id,\n    age,\n    heart_rate,\n    systolic_blood_pressure,\n    oxygen_saturation,\n    body_temperature,\n    pain_level,\n    chronic_disease_count,\n    previous_er_visits,\n    arrival_mode,\n    human_triage_level,\n    ai_triage_level,\n    ai_confidence,\n    model_version,\n    inference_time_ms,\n    total_processing_time_ms,\n    processing_status,\n    request_payload,\n    response_payload,\n    completed_at\n)\nVALUES (\n    $1, $2, $3, $4, $5,\n    $6, $7, $8, $9, $10,\n    $11, $12, $13, $14, $15,\n    $16, $17, $18::jsonb, $19::jsonb,\n    CURRENT_TIMESTAMP\n)\nON CONFLICT (case_id) DO UPDATE SET\n    human_triage_level = EXCLUDED.human_triage_level,\n    ai_triage_level = EXCLUDED.ai_triage_level,\n    ai_confidence = EXCLUDED.ai_confidence,\n    model_version = EXCLUDED.model_version,\n    inference_time_ms = EXCLUDED.inference_time_ms,\n    total_processing_time_ms = EXCLUDED.total_processing_time_ms,\n    processing_status = EXCLUDED.processing_status,\n    request_payload = EXCLUDED.request_payload,\n    response_payload = EXCLUDED.response_payload,\n    completed_at = EXCLUDED.completed_at\nRETURNING\n    id,\n    case_id,\n    comparison_result,\n    undertriage,\n    requires_review,\n    processing_status,\n    inference_time_ms,\n    total_processing_time_ms,\n    response_payload;",
+        "options": {
+          "queryReplacement": "={{ [\n  $('Receive Triage Request').item.json.body.case_id,\n  $('Receive Triage Request').item.json.body.age,\n  $('Receive Triage Request').item.json.body.heart_rate,\n  $('Receive Triage Request').item.json.body.systolic_blood_pressure,\n  $('Receive Triage Request').item.json.body.oxygen_saturation,\n  $('Receive Triage Request').item.json.body.body_temperature,\n  $('Receive Triage Request').item.json.body.pain_level,\n  $('Receive Triage Request').item.json.body.chronic_disease_count,\n  $('Receive Triage Request').item.json.body.previous_er_visits,\n  $('Receive Triage Request').item.json.body.arrival_mode,\n  $('Receive Triage Request').item.json.body.human_triage_level,\n  $json.predicted_triage_level,\n  $json.confidence,\n  $json.model_version,\n  $json.inference_time_ms,\n  Date.now() - $('Initialize Request').item.json.flow_started_at_ms,\n  (\n    $json.requires_review\n    || (\n      $('Receive Triage Request').item.json.body.human_triage_level !== null\n      && $('Receive Triage Request').item.json.body.human_triage_level !== undefined\n      && $json.predicted_triage_level >\n         $('Receive Triage Request').item.json.body.human_triage_level\n    )\n  ) ? 'review' : 'predicted',\n  JSON.stringify(\n    $('Receive Triage Request').item.json.body\n  ),\n  JSON.stringify($json)\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -128,
+        -240
+      ],
+      "id": "72e53644-3789-436a-8dc2-1df7562cbd21",
+      "name": "Save Triage Audit",
+      "credentials": {
+        "postgres": {
+          "id": "TyC9Q3TQzWqK4vFx",
+          "name": "Medical Triage PostgreSQL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b7cef7a8-5083-4aca-8e19-7f02dcb2fa10",
+              "leftValue": "={{ $json.undertriage }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        48,
+        -208
+      ],
+      "id": "cbc191ff-4285-44f6-b814-0126097e78aa",
+      "name": "Check Undertriage"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2771ccc6-d391-48d3-a00e-184f7eacf6de",
+              "name": "alert_active",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "9bbd1896-ed6a-44b2-b6a2-cf2e00aaac0c",
+              "name": "alert_type",
+              "value": "possible_undertriage",
+              "type": "string"
+            },
+            {
+              "id": "64d53e1c-6023-4345-ac11-9596b8d732b7",
+              "name": "alert_message",
+              "value": "La prioridad estimada es mayor que la prioridad humana. Requiere revisión inmediata.",
+              "type": "string"
+            },
+            {
+              "id": "bca4be05-d30b-4e47-a928-3b7f0d4aa4e5",
+              "name": "alert_created_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        -352
+      ],
+      "id": "4d91b694-93c5-4210-9d30-0612ead3aad1",
+      "name": "Generate Undertriage Alert"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0d724d11-dcb7-4d55-911b-5dbb12a15a99",
+              "name": "flow_started_at_ms",
+              "value": "={{ $now.toMillis() }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -528,
+        -208
+      ],
+      "id": "06146842-e166-4a2b-aec4-495729dbae69",
+      "name": "Initialize Request"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n{\n  \"status\": \"rejected\",\n  \"case_id\": $json.case_id,\n  \"error_id\": $json.id,\n  \"component\": $json.component,\n  \"error_type\": $json.error_type,\n  \"message\": \"Los datos no pudieron ser procesados por la API.\",\n  \"details\": $json.payload,\n  \"occurred_at\": $json.occurred_at\n}\n}}",
+        "options": {
+          "responseCode": 422
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -128,
+        -32
+      ],
+      "id": "d4183912-5b74-4d6d-81e3-42b1884e3c05",
+      "name": "Return Validation Error"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO system_errors (\n    case_id,\n    component,\n    error_type,\n    error_message,\n    payload,\n    recoverable\n)\nVALUES (\n    $1,\n    'api',\n    'validation_or_prediction_error',\n    $2,\n    $3::jsonb,\n    TRUE\n)\nRETURNING\n    id,\n    case_id,\n    component,\n    error_type,\n    error_message,\n    payload,\n    recoverable,\n    occurred_at;",
+        "options": {
+          "queryReplacement": "={{ [\n  $('Receive Triage Request').item.json.body.case_id ?? null,\n  $json.error?.message\n    ?? $json.message\n    ?? 'La API no pudo procesar la solicitud',\n  JSON.stringify($json)\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        80,
+        -32
+      ],
+      "id": "8e0c603a-00cc-49e4-b334-bca547ec26f4",
+      "name": "Log System Error",
+      "credentials": {
+        "postgres": {
+          "id": "TyC9Q3TQzWqK4vFx",
+          "name": "Medical Triage PostgreSQL"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive Triage Request": {
+      "main": [
+        [
+          {
+            "node": "Initialize Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Predict with MLP": {
+      "main": [
+        [
+          {
+            "node": "Save Triage Audit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Triage Audit": {
+      "main": [
+        [
+          {
+            "node": "Check Undertriage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Undertriage": {
+      "main": [
+        [
+          {
+            "node": "Generate Undertriage Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Undertriage Alert": {
+      "main": [
+        [
+          {
+            "node": "Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initialize Request": {
+      "main": [
+        [
+          {
+            "node": "Predict with MLP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return Validation Error": {
+      "main": [
+        [
+          {
+            "node": "Log System Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "b4d557fc-c89d-4f66-aab1-46c31737ed60",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f8638b979b2f4f793ddb6dbd197e0ee25a7a6ea32b0ae22f5e3c5d119d839e75"
+  },
+  "nodeGroups": [],
+  "id": "M82CnJdXSHYGXnp4",
+  "tags": []
+}

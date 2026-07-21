@@ -1,0 +1,78 @@
+REPORTE INICIAL DE CALIDAD DEL DATASET
+============================================================
+
+1. ESTRUCTURA
+Registros: 18000
+Columnas: 10
+Valores faltantes: 0
+Filas duplicadas: 0
+
+2. RANGOS OBSERVADOS
+                           min    mean  median     max
+age                       0.00   44.72   44.00   95.00
+heart_rate               33.40   83.29   81.60  152.30
+systolic_blood_pressure  65.80  128.07  126.90  219.70
+oxygen_saturation        79.50   96.09   96.60  100.00
+body_temperature         34.47   37.22   37.12   41.13
+pain_level                1.00    3.40    3.00   10.00
+chronic_disease_count     0.00    1.07    1.00   10.00
+previous_er_visits        0.00    1.27    1.00   11.00
+
+3. DISTRIBUCIÓN DE LA VARIABLE OBJETIVO
+              cantidad  porcentaje
+triage_level                      
+0                 9924       55.13
+1                 4484       24.91
+2                 2701       15.01
+3                  891        4.95
+
+Relación entre clase mayoritaria y minoritaria: 11.14 a 1
+
+4. CORRELACIÓN CON TRIAGE_LEVEL
+pain_level                 0.9015
+body_temperature           0.7448
+oxygen_saturation         -0.7140
+heart_rate                 0.6983
+previous_er_visits         0.6128
+age                        0.6074
+chronic_disease_count      0.6057
+systolic_blood_pressure    0.6007
+
+5. RELACIÓN ENTRE DOLOR Y PRIORIDAD
+triage_level     0     1    2    3
+pain_level                        
+1             3268    51    0    0
+2             3378    37    0    0
+3             3242  1503   17    0
+4               18  1456   20    0
+5               18  1414  905    5
+6                0     9  848   11
+7                0    14  899  248
+8                0     0    2  204
+9                0     0    6  190
+10               0     0    4  233
+
+6. FORMA DE LLEGADA POR PRIORIDAD
+triage_level      0      1      2      3
+arrival_mode                            
+ambulance      5.02  15.05  40.58  78.68
+walk_in       84.98  59.48  29.99   5.95
+wheelchair    10.01  25.47  29.43  15.38
+
+7. COMPROBACIONES ESPECIALES
+Edad igual a cero: 108
+Edad menor de un año: 129
+Saturación mayor de 100: 0
+Saturación menor de 80: 1
+Dolor igual a cero: 0
+Dolor fuera de 0-10: 0
+Temperatura fuera de 25-45: 0
+Categoría de llegada desconocida: 0
+
+8. RIESGOS IDENTIFICADOS
+- El dataset está desbalanceado: los casos críticos son minoritarios.
+- pain_level tiene una relación muy fuerte con triage_level.
+- El modelo podría aprender atajos propios del generador sintético.
+- No existen valores faltantes, por lo que deben crearse pruebas específicas con datos incompletos.
+- El valor pain_level=0 no aparece en el entrenamiento.
+- Las métricas obtenidas solo demostrarán rendimiento sobre datos sintéticos, no validez clínica.

@@ -1,0 +1,136 @@
+[
+  {
+    "name": "normal_low_priority",
+    "category": "normal",
+    "expected_http_status": 200,
+    "expected_priority_min": 0,
+    "expected_priority_max": 0,
+    "payload": {
+      "case_id": "NORMAL-LOW-001",
+      "age": 28.5,
+      "heart_rate": 76.0,
+      "systolic_blood_pressure": 118.0,
+      "oxygen_saturation": 98.0,
+      "body_temperature": 36.8,
+      "pain_level": 1,
+      "chronic_disease_count": 0,
+      "previous_er_visits": 0,
+      "arrival_mode": "walk_in",
+      "human_triage_level": 0
+    }
+  },
+  {
+    "name": "normal_medium_priority",
+    "category": "normal",
+    "expected_http_status": 200,
+    "expected_priority_min": 1,
+    "expected_priority_max": 1,
+    "payload": {
+      "case_id": "NORMAL-MEDIUM-001",
+      "age": 52.0,
+      "heart_rate": 92.0,
+      "systolic_blood_pressure": 132.0,
+      "oxygen_saturation": 93.0,
+      "body_temperature": 37.5,
+      "pain_level": 4,
+      "chronic_disease_count": 2,
+      "previous_er_visits": 1,
+      "arrival_mode": "wheelchair",
+      "human_triage_level": 1
+    }
+  },
+  {
+    "name": "extreme_high_priority",
+    "category": "extreme",
+    "expected_http_status": 200,
+    "expected_priority_min": 2,
+    "expected_priority_max": 3,
+    "payload": {
+      "case_id": "EXTREME-HIGH-001",
+      "age": 74.0,
+      "heart_rate": 120.0,
+      "systolic_blood_pressure": 165.0,
+      "oxygen_saturation": 91.0,
+      "body_temperature": 38.6,
+      "pain_level": 7,
+      "chronic_disease_count": 4,
+      "previous_er_visits": 3,
+      "arrival_mode": "ambulance",
+      "human_triage_level": 1
+    }
+  },
+  {
+    "name": "extreme_critical_priority",
+    "category": "extreme",
+    "expected_http_status": 200,
+    "expected_priority_min": 3,
+    "expected_priority_max": 3,
+    "payload": {
+      "case_id": "EXTREME-CRITICAL-001",
+      "age": 82.0,
+      "heart_rate": 132.0,
+      "systolic_blood_pressure": 178.0,
+      "oxygen_saturation": 85.0,
+      "body_temperature": 39.6,
+      "pain_level": 9,
+      "chronic_disease_count": 5,
+      "previous_er_visits": 5,
+      "arrival_mode": "ambulance",
+      "human_triage_level": 2
+    }
+  },
+  {
+    "name": "error_invalid_oxygen_saturation",
+    "category": "error",
+    "expected_http_status": 422,
+    "payload": {
+      "case_id": "ERROR-SPO2-001",
+      "age": 40.0,
+      "heart_rate": 80.0,
+      "systolic_blood_pressure": 120.0,
+      "oxygen_saturation": 105.0,
+      "body_temperature": 37.0,
+      "pain_level": 2,
+      "chronic_disease_count": 0,
+      "previous_er_visits": 0,
+      "arrival_mode": "walk_in",
+      "human_triage_level": 0
+    }
+  },
+  {
+    "name": "error_unknown_arrival_mode",
+    "category": "error",
+    "expected_http_status": 422,
+    "payload": {
+      "case_id": "ERROR-ARRIVAL-001",
+      "age": 40.0,
+      "heart_rate": 80.0,
+      "systolic_blood_pressure": 120.0,
+      "oxygen_saturation": 98.0,
+      "body_temperature": 37.0,
+      "pain_level": 2,
+      "chronic_disease_count": 0,
+      "previous_er_visits": 0,
+      "arrival_mode": "unknown",
+      "human_triage_level": 0
+    }
+  },
+  {
+    "name": "error_missing_required_value",
+    "category": "error",
+    "expected_http_status": 422,
+    "payload": {
+      "case_id": "ERROR-MISSING-001",
+      "age": 40.0,
+      "systolic_blood_pressure": 120.0,
+      "oxygen_saturation": 98.0,
+      "body_temperature": 37.0,
+      "pain_level": 2,
+      "chronic_disease_count": 0,
+      "previous_er_visits": 0,
+      "arrival_mode": "walk_in",
+      "human_triage_level": 0
+    }
+  }
+]
+

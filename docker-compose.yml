@@ -1,0 +1,97 @@
+name: ${COMPOSE_PROJECT_NAME:-medical-triage}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-triage_db}
+      POSTGRES_USER: ${POSTGRES_USER:-triage_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-triage_user} -d ${POSTGRES_DB:-triage_db}"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    networks:
+      - triage_network
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    environment:
+      MODEL_VERSION: ${MODEL_VERSION:-mlp-v1.0.0}
+      MODEL_PATH: /app/model/triage_model.joblib
+      MODEL_METADATA_PATH: /app/model/model_metadata.json
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-triage_db}
+      DB_USER: ${POSTGRES_USER:-triage_user}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./model/artifacts/triage_model.joblib:/app/model/triage_model.joblib:ro
+      - ./model/artifacts/model_metadata.json:/app/model/model_metadata.json:ro
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - triage_network
+
+  n8n:
+    image: ${N8N_IMAGE:-docker.n8n.io/n8nio/n8n:latest}
+    environment:
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      WEBHOOK_URL: http://localhost:${N8N_PORT:-5678}/
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Define N8N_ENCRYPTION_KEY in .env}
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-America/Lima}
+      TZ: ${GENERIC_TIMEZONE:-America/Lima}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${N8N_PORT:-5678}:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./workflows:/files/workflows:ro
+    depends_on:
+      api:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - triage_network
+
+volumes:
+  postgres_data:
+  n8n_data:
+
+networks:
+  triage_network:
+    driver: bridge

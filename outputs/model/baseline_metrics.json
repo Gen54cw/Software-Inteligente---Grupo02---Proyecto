@@ -1,0 +1,9 @@
+{
+  "model": "LogisticRegression",
+  "dataset": "validation",
+  "accuracy": 0.9416666666666667,
+  "balanced_accuracy": 0.9350266105818579,
+  "macro_f1": 0.9329967098013947,
+  "weighted_f1": 0.9421328704003673,
+  "critical_recall": 0.9550561797752809
+}

@@ -1,0 +1,15 @@
+{
+  "configuration": "MLP-05",
+  "layers": "(64, 32)",
+  "alpha": 0.001,
+  "learning_rate": 0.001,
+  "balanced": true,
+  "iterations": 33,
+  "accuracy": 0.9405555555555556,
+  "balanced_accuracy": 0.9306013380391382,
+  "macro_f1": 0.9286907934862196,
+  "critical_precision": 0.9239130434782609,
+  "critical_recall": 0.9550561797752809,
+  "critical_undertriage": 4,
+  "selection_score": 0.9373646271941054
+}

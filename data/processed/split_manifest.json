@@ -1,0 +1,38 @@
+{
+  "source": "synthetic_medical_triage.csv",
+  "random_state": 42,
+  "target": "triage_level",
+  "total_records": 18000,
+  "splits": {
+    "train": {
+      "records": 14400,
+      "percentage": 0.8,
+      "class_distribution": {
+        "0": 7939,
+        "1": 3587,
+        "2": 2161,
+        "3": 713
+      }
+    },
+    "validation": {
+      "records": 1800,
+      "percentage": 0.1,
+      "class_distribution": {
+        "0": 993,
+        "1": 448,
+        "2": 270,
+        "3": 89
+      }
+    },
+    "test": {
+      "records": 1800,
+      "percentage": 0.1,
+      "class_distribution": {
+        "0": 992,
+        "1": 449,
+        "2": 270,
+        "3": 89
+      }
+    }
+  }
+}
